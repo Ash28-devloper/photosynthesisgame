@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Flying Seed Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 100%);
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Main Menu */
+        #mainMenu {
+            background: linear-gradient(135deg, #FFE4B5 0%, #98FB98 50%, #87CEEB 100%);
+            text-align: center;
+        }
+
+        .title {
+            font-size: 3rem;
+            color: #2E8B57;
+            text-shadow: 3px 3px 0px #FFD700;
+            margin-bottom: 2rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+
+        .menu-button {
+            background: linear-gradient(45deg, #32CD32, #228B22);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .menu-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .menu-button:active {
+            transform: translateY(0);
+        }
+
+        /* Game UI */
+        #gameUI {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        }
+
+        .score-display {
+            background: rgba(0,0,0,0.5);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+        }
+
+        .resources {
+            display: flex;
+            gap: 15px;
+        }
+
+        .resource {
+            background: rgba(0,0,0,0.5);
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 1rem;
+        }
+
+        /* Quiz Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #FFE4B5, #F0E68C);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            margin: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 5px solid #32CD32;
+        }
+
+        .quiz-question {
+            font-size: 1.3rem;
+            color: #2E8B57;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .quiz-button {
+            background: linear-gradient(45deg, #4169E1, #1E90FF);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            margin: 10px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .quiz-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+        }
+
+        /* Result Screen */
+        #resultScreen {
+            background: linear-gradient(135deg, #FFE4B5 0%, #98FB98 50%, #87CEEB 100%);
+            text-align: center;
+        }
+
+        .plant-display {
+            font-size: 8rem;
+            margin: 20px 0;
+            animation: grow 2s ease-out;
+        }
+
+        @keyframes grow {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .result-text {
+            font-size: 1.5rem;
+            color: #2E8B57;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        /* Mobile Controls */
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+        }
+
+        .tap-button {
+            background: rgba(255,255,255,0.8);
+            border: 3px solid #32CD32;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.2s ease;
+        }
+
+        .tap-button:active {
+            transform: scale(0.9);
+            background: rgba(255,255,255,1);
+        }
+
+        @media (max-width: 768px) {
+            .title { font-size: 2rem; }
+            .menu-button { font-size: 1rem; padding: 12px 25px; }
+            .modal-content { padding: 20px; margin: 10px; }
+            .quiz-question { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Menu -->
+    <div id="mainMenu" class="screen">
+        <div class="title">🌱 Flying Seed Adventure 🌱</div>
+        <div style="font-size: 1.2rem; color: #2E8B57; margin-bottom: 2rem;">
+            Help the little seed learn photosynthesis!
+        </div>
+        <button class="menu-button" onclick="startGame()">🎮 Start Game</button>
+        <button class="menu-button" onclick="showQuizMode()">🧠 Quiz Mode</button>
+        <button class="menu-button" onclick="showSkinShop()">🛒 Tree Skins</button>
+        <button class="menu-button" onclick="showInstructions()">📖 How to Play</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="screen hidden">
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- Game UI -->
+        <div id="gameUI">
+            <div class="score-display">
+                Score: <span id="score">0</span>
+            </div>
+            <div class="resources">
+                <div class="resource">🪙 <span id="coins">0</span></div>
+                <div class="resource">☀️ <span id="sunlight">0</span></div>
+                <div class="resource">💧 <span id="water">0</span></div>
+                <div class="resource">🌱 <span id="co2">0</span></div>
+            </div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div id="mobileControls">
+            <div class="tap-button" id="flapButton">👆</div>
+        </div>
+    </div>
+
+    <!-- Quiz Modal -->
+    <div id="quizModal" class="modal hidden">
+        <div class="modal-content">
+            <h2 style="color: #2E8B57; margin-bottom: 20px;">🧠 Photosynthesis Quiz! 🧠</h2>
+            <div class="quiz-question" id="quizQuestion">
+                What do plants need to make their own food?
+            </div>
+            <button class="quiz-button" onclick="answerQuiz(0)" id="answer1">
+                Sunlight, water, and CO₂
+            </button>
+            <button class="quiz-button" onclick="answerQuiz(1)" id="answer2">
+                Only soil and fertilizer
+            </button>
+        </div>
+    </div>
+
+    <!-- Instructions Screen -->
+    <div id="instructionsScreen" class="screen hidden">
+        <div class="title" style="font-size: 2.5rem; margin-bottom: 1rem;">📖 How to Play 📖</div>
+        
+        <div style="background: rgba(255,255,255,0.9); padding: 30px; border-radius: 20px; max-width: 600px; margin: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: left;">
+            
+            <div style="margin-bottom: 25px;">
+                <h3 style="color: #2E8B57; font-size: 1.4rem; margin-bottom: 10px;">🎯 Your Mission</h3>
+                <p style="color: #333; font-size: 1.1rem; line-height: 1.5;">Help your little seed learn about photosynthesis and grow into a mighty tree!</p>
+            </div>
+
+            <div style="margin-bottom: 25px;">
+                <h3 style="color: #2E8B57; font-size: 1.4rem; margin-bottom: 10px;">🎮 Controls</h3>
+                <p style="color: #333; font-size: 1.1rem; line-height: 1.5;">
+                    • <strong>Computer:</strong> Press SPACEBAR to flap<br>
+                    • <strong>Mobile:</strong> Tap the 👆 button or anywhere on screen
+                </p>
+            </div>
+
+            <div style="margin-bottom: 25px;">
+                <h3 style="color: #2E8B57; font-size: 1.4rem; margin-bottom: 10px;">🌟 Collect Resources</h3>
+                <p style="color: #333; font-size: 1.1rem; line-height: 1.5;">
+                    • ☀️ <strong>Sunlight</strong> - Energy for photosynthesis<br>
+                    • 💧 <strong>Water</strong> - Essential for plant growth<br>
+                    • 🌱 <strong>CO₂</strong> - Carbon dioxide from the air
+                </p>
+            </div>
+
+            <div style="margin-bottom: 25px;">
+                <h3 style="color: #2E8B57; font-size: 1.4rem; margin-bottom: 10px;">⚠️ Avoid Dangers</h3>
+                <p style="color: #333; font-size: 1.1rem; line-height: 1.5;">
+                    • ☁️ <strong>Pollution Clouds</strong> - Bad for plants!<br>
+                    • 🐛 <strong>Hungry Bugs</strong> - They want to eat you!
+                </p>
+            </div>
+
+            <div style="margin-bottom: 25px;">
+                <h3 style="color: #2E8B57; font-size: 1.4rem; margin-bottom: 10px;">🧠 Learn & Grow</h3>
+                <p style="color: #333; font-size: 1.1rem; line-height: 1.5;">
+                    • Answer quiz questions about photosynthesis<br>
+                    • Collect more resources to grow bigger!<br>
+                    • 🌱 → 🌿 → 🌳 → 🌳✨
+                </p>
+            </div>
+
+            <div style="background: #E8F5E8; padding: 15px; border-radius: 10px; border-left: 5px solid #32CD32;">
+                <p style="color: #2E8B57; font-size: 1rem; margin: 0; font-weight: bold;">
+                    💡 Tip: The seed falls gently, so take your time and enjoy the peaceful flight!
+                </p>
+            </div>
+        </div>
+
+        <button class="menu-button" onclick="showMainMenu()" style="margin-top: 20px;">🏠 Back to Menu</button>
+    </div>
+
+    <!-- Skin Shop Screen -->
+    <div id="skinShopScreen" class="screen hidden">
+        <div class="title" style="font-size: 2.5rem; margin-bottom: 1rem;">🛒 Tree Skins Shop 🛒</div>
+        
+        <div style="background: rgba(255,255,255,0.9); padding: 30px; border-radius: 20px; max-width: 600px; margin: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div style="font-size: 1.5rem; color: #2E8B57; font-weight: bold;">Your Coins: 🪙 <span id="shopCoins">0</span></div>
+            </div>
+            
+            <div id="skinsList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                <!-- Skins will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <button class="menu-button" onclick="showMainMenu()" style="margin-top: 20px;">🏠 Back to Menu</button>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="resultScreen" class="screen hidden">
+        <div class="title">🎉 Great Job! 🎉</div>
+        <div class="plant-display" id="finalPlant">🌱</div>
+        <div class="result-text" id="growthMessage">Your seed is growing!</div>
+        <div class="result-text">Final Score: <span id="finalScore">0</span></div>
+        <div class="result-text">Resources Collected: <span id="totalResources">0</span></div>
+        <button class="menu-button" onclick="restartGame()">🔄 Play Again</button>
+        <button class="menu-button" onclick="showMainMenu()">🏠 Main Menu</button>
+    </div>
+
+    <script>
+        // Game variables
+        let canvas, ctx;
+        let gameState = 'menu'; // menu, playing, paused, gameOver, ready
+        let gameTime = 0;
+        let lastQuizTime = 0;
+        let gameStarted = false;
+        
+        // Game objects
+        let seed = {
+            x: 100,
+            y: 200,
+            velocity: 0,
+            size: 50,
+            rotation: 0,
+            stage: 0, // 0: seed, 1: sprout, 2: sapling, 3: tree
+            stageEmoji: '🌱'
+        };
+        
+        let obstacles = [];
+        let collectibles = [];
+        let particles = [];
+        
+        // Game stats
+        let score = 0;
+        let resources = { sunlight: 0, water: 0, co2: 0 };
+        let coins = parseInt(localStorage.getItem('seedCoins') || '0');
+        let currentSkin = localStorage.getItem('currentSkin') || 'classic';
+        
+        // Skins system
+        const skins = {
+            classic: { name: 'Classic Tree', emoji: '🌳', cost: 0, unlocked: true },
+            golden: { name: 'Golden Tree', emoji: '🌟', cost: 100, unlocked: false },
+            rainbow: { name: 'Rainbow Tree', emoji: '🌈', cost: 200, unlocked: false },
+            crystal: { name: 'Crystal Tree', emoji: '💎', cost: 300, unlocked: false },
+            fire: { name: 'Fire Tree', emoji: '🔥', cost: 400, unlocked: false }
+        };
+        
+        // Load unlocked skins
+        Object.keys(skins).forEach(skinId => {
+            const unlocked = localStorage.getItem(`skin_${skinId}`) === 'true';
+            if (unlocked) skins[skinId].unlocked = true;
+        });
+        
+        // Educational facts
+        const photoFacts = [
+            "Plants use sunlight to make their own food through photosynthesis! ☀️",
+            "Chlorophyll makes plants green and helps capture sunlight! 🌿",
+            "Plants breathe in CO₂ and breathe out oxygen for us! 💨",
+            "Water travels from roots to leaves through tiny tubes! 💧",
+            "One tree can produce enough oxygen for two people per day! 🌳",
+            "Plants make glucose (sugar) during photosynthesis! 🍯",
+            "Photosynthesis happens mainly in plant leaves! 🍃",
+            "Plants need both light and dark periods to grow properly! 🌙",
+            "The Amazon rainforest produces 20% of Earth's oxygen! 🌴",
+            "Plants have been making oxygen for over 2 billion years! ⏰"
+        ];
+        
+        let currentFact = '';
+        let factTimer = 0;
+        let factAlpha = 0;
+        
+        // Quiz data
+        let currentQuiz = 0;
+        const quizzes = [
+            {
+                question: "What do plants need to make their own food?",
+                answers: ["Sunlight, water, and CO₂", "Only soil and fertilizer"],
+                correct: 0
+            },
+            {
+                question: "What gas do plants release during photosynthesis?",
+                answers: ["Carbon dioxide", "Oxygen"],
+                correct: 1
+            },
+            {
+                question: "What is the green substance in plants called?",
+                answers: ["Chlorophyll", "Cellulose"],
+                correct: 0
+            },
+            {
+                question: "When do plants make their food?",
+                answers: ["During the day", "Only at night"],
+                correct: 0
+            }
+        ];
+
+        // Initialize game
+        function initGame() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Controls
+            document.addEventListener('keydown', handleKeyPress);
+            document.addEventListener('click', handleClick);
+            document.getElementById('flapButton').addEventListener('touchstart', flap);
+            document.getElementById('flapButton').addEventListener('click', flap);
+            
+            // Start game loop
+            gameLoop();
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function startGame() {
+            gameState = 'ready';
+            gameStarted = false;
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            // Reset game
+            seed = { x: 100, y: canvas.height / 2, velocity: 0, size: 30, rotation: 0, stage: 0, stageEmoji: '🌱' };
+            obstacles = [];
+            collectibles = [];
+            particles = [];
+            score = 0;
+            resources = { sunlight: 0, water: 0, co2: 0 };
+            gameTime = 0;
+            lastQuizTime = 0;
+            
+            updateUI();
+        }
+
+        function showMainMenu() {
+            gameState = 'menu';
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+        }
+
+        function showQuizMode() {
+            showQuiz();
+        }
+
+        function showInstructions() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('instructionsScreen').classList.remove('hidden');
+        }
+
+        function showSkinShop() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('skinShopScreen').classList.remove('hidden');
+            updateShop();
+        }
+
+        function updateShop() {
+            document.getElementById('shopCoins').textContent = coins;
+            const skinsList = document.getElementById('skinsList');
+            skinsList.innerHTML = '';
+            
+            Object.keys(skins).forEach(skinId => {
+                const skin = skins[skinId];
+                const skinDiv = document.createElement('div');
+                skinDiv.style.cssText = `
+                    background: ${skinId === currentSkin ? 'linear-gradient(45deg, #32CD32, #228B22)' : 'white'};
+                    border: 3px solid ${skin.unlocked ? '#32CD32' : '#ccc'};
+                    border-radius: 15px;
+                    padding: 15px;
+                    text-align: center;
+                    transition: all 0.3s ease;
+                `;
+                
+                skinDiv.innerHTML = `
+                    <div style="font-size: 3rem; margin-bottom: 10px;">${skin.emoji}</div>
+                    <div style="font-weight: bold; color: ${skinId === currentSkin ? 'white' : '#2E8B57'}; margin-bottom: 5px;">${skin.name}</div>
+                    <div style="color: ${skinId === currentSkin ? 'white' : '#666'}; margin-bottom: 10px;">
+                        ${skin.cost === 0 ? 'Free' : `${skin.cost} 🪙`}
+                    </div>
+                    ${skin.unlocked ? 
+                        (skinId === currentSkin ? 
+                            '<div style="color: white; font-weight: bold;">✓ Equipped</div>' : 
+                            `<button onclick="equipSkin('${skinId}')" style="background: #4169E1; color: white; border: none; padding: 8px 16px; border-radius: 10px; cursor: pointer;">Equip</button>`
+                        ) : 
+                        (coins >= skin.cost ? 
+                            `<button onclick="buySkin('${skinId}')" style="background: #32CD32; color: white; border: none; padding: 8px 16px; border-radius: 10px; cursor: pointer;">Buy</button>` :
+                            '<div style="color: #999;">Not enough coins</div>'
+                        )
+                    }
+                `;
+                
+                skinsList.appendChild(skinDiv);
+            });
+        }
+
+        function buySkin(skinId) {
+            const skin = skins[skinId];
+            if (coins >= skin.cost && !skin.unlocked) {
+                coins -= skin.cost;
+                skin.unlocked = true;
+                localStorage.setItem('seedCoins', coins.toString());
+                localStorage.setItem(`skin_${skinId}`, 'true');
+                updateShop();
+                alert(`🎉 You bought the ${skin.name}! You can now equip it.`);
+            }
+        }
+
+        function equipSkin(skinId) {
+            if (skins[skinId].unlocked) {
+                currentSkin = skinId;
+                localStorage.setItem('currentSkin', skinId);
+                updateShop();
+                
+                // Update current seed if at tree stage
+                if (seed.stage === 3) {
+                    seed.stageEmoji = skins[currentSkin].emoji;
+                }
+            }
+        }
+
+        function handleKeyPress(e) {
+            if ((e.code === 'Space' || e.key === ' ') && (gameState === 'playing' || gameState === 'ready')) {
+                e.preventDefault();
+                flap();
+            }
+        }
+
+        function handleClick(e) {
+            if (gameState === 'playing' && e.target === canvas) {
+                flap();
+            }
+        }
+
+        function flap() {
+            if (gameState === 'ready' && !gameStarted) {
+                gameState = 'playing';
+                gameStarted = true;
+            }
+            
+            if (gameState === 'playing') {
+                seed.velocity = -3.2; // gentler flap for feather-like movement
+                seed.rotation = -0.2;
+                
+                // Add flap particles
+                for (let i = 0; i < 5; i++) {
+                    particles.push({
+                        x: seed.x - 10,
+                        y: seed.y + 10,
+                        vx: Math.random() * -3 - 1,
+                        vy: Math.random() * 4 - 2,
+                        life: 20,
+                        color: `hsl(${Math.random() * 60 + 60}, 70%, 70%)`
+                    });
+                }
+            }
+        }
+
+        function gameLoop() {
+            if (gameState === 'playing') {
+                update();
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            gameTime++;
+            
+            // Update seed physics - feather-like falling
+            seed.velocity += 0.08; // much gentler gravity
+            seed.velocity = Math.min(seed.velocity, 2); // terminal velocity like a feather
+            seed.y += seed.velocity;
+            
+            // Add gentle swaying motion like a feather
+            seed.x += Math.sin(gameTime * 0.02) * 0.5;
+            seed.rotation = Math.min(seed.rotation + 0.03, 0.3);
+            
+            // Keep seed in bounds but don't end game
+            if (seed.y < 0) {
+                seed.y = 0;
+                seed.velocity = 0;
+            }
+            if (seed.y > canvas.height - 100) {
+                seed.y = canvas.height - 100;
+                seed.velocity = 0;
+            }
+            
+            // Spawn obstacles and collectibles
+            if (gameTime % 120 === 0) spawnObstacle();
+            if (gameTime % 80 === 0) spawnCollectible();
+            if (gameTime % 300 === 0) spawnCoin(); // Rare coin every 5 seconds
+            
+            // Update obstacles (iterate backwards to avoid index issues)
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= 3;
+                
+                if (obs.x < -obs.width) {
+                    obstacles.splice(i, 1);
+                    score += 10;
+                } else if (checkCollision(seed, obs)) {
+                    obstacles.splice(i, 1);
+                    hitObstacle();
+                }
+            }
+            
+            // Update collectibles (iterate backwards to avoid index issues)
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                const col = collectibles[i];
+                col.x -= 3;
+                col.bob += 0.1;
+                col.y = col.baseY + Math.sin(col.bob) * 10;
+                
+                if (col.x < -50) {
+                    collectibles.splice(i, 1);
+                } else if (checkCollision(seed, col)) {
+                    collectibles.splice(i, 1);
+                    if (col.type === 'coin') {
+                        collectCoin();
+                    } else {
+                        collectResource(col.type);
+                    }
+                }
+            }
+            
+            // Update particles (iterate backwards to avoid index issues)
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            // Educational facts system
+            factTimer++;
+            if (factTimer >= 600) { // Show fact every 10 seconds
+                showRandomFact();
+                factTimer = 0;
+            }
+            
+            // Update fact display
+            if (currentFact && factAlpha > 0) {
+                factAlpha -= 0.01;
+                if (factAlpha <= 0) {
+                    currentFact = '';
+                }
+            }
+            
+            updateUI();
+        }
+
+        function spawnObstacle() {
+            const type = Math.random() < 0.5 ? 'cloud' : 'bug';
+            obstacles.push({
+                x: canvas.width,
+                y: Math.random() * (canvas.height - 200) + 50,
+                width: type === 'cloud' ? 80 : 40,
+                height: type === 'cloud' ? 60 : 30,
+                type: type
+            });
+        }
+
+        function spawnCollectible() {
+            const types = ['sunlight', 'water', 'co2'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            const y = Math.random() * (canvas.height - 200) + 50;
+            
+            collectibles.push({
+                x: canvas.width,
+                y: y,
+                baseY: y,
+                bob: 0,
+                width: 50,
+                height: 50,
+                type: type
+            });
+        }
+
+        function spawnCoin() {
+            const y = Math.random() * (canvas.height - 200) + 50;
+            
+            collectibles.push({
+                x: canvas.width,
+                y: y,
+                baseY: y,
+                bob: 0,
+                width: 50,
+                height: 50,
+                type: 'coin'
+            });
+        }
+
+        function collectResource(type) {
+            resources[type]++;
+            score += 20;
+            
+            // Add collection particles
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x: seed.x,
+                    y: seed.y,
+                    vx: Math.random() * 6 - 3,
+                    vy: Math.random() * 6 - 3,
+                    life: 30,
+                    color: type === 'sunlight' ? '#FFD700' : type === 'water' ? '#00BFFF' : '#32CD32'
+                });
+            }
+            
+            // Check for growth
+            checkGrowth();
+        }
+
+        function collectCoin() {
+            coins += 5; // Give 5 coins per rare coin
+            score += 50;
+            localStorage.setItem('seedCoins', coins.toString());
+            
+            // Add special coin particles
+            for (let i = 0; i < 12; i++) {
+                particles.push({
+                    x: seed.x,
+                    y: seed.y,
+                    vx: Math.random() * 8 - 4,
+                    vy: Math.random() * 8 - 4,
+                    life: 40,
+                    color: '#FFD700'
+                });
+            }
+            
+            showGrowthMessage("Found rare coin! +5 🪙");
+        }
+
+        function showRandomFact() {
+            currentFact = photoFacts[Math.floor(Math.random() * photoFacts.length)];
+            factAlpha = 1.0;
+        }
+
+        function checkGrowth() {
+            const totalResources = resources.sunlight + resources.water + resources.co2;
+            let newStage = seed.stage;
+            
+            if (totalResources >= 5 && seed.stage === 0) {
+                newStage = 1; // Sprout
+            } else if (totalResources >= 15 && seed.stage === 1) {
+                newStage = 2; // Sapling
+            } else if (totalResources >= 30 && seed.stage === 2) {
+                newStage = 3; // Tree
+            }
+            
+            if (newStage !== seed.stage) {
+                growSeed(newStage);
+            }
+        }
+
+        function growSeed(newStage) {
+            seed.stage = newStage;
+            
+            // Update appearance based on stage
+            switch (newStage) {
+                case 1:
+                    seed.stageEmoji = '🌿';
+                    seed.size = 35;
+                    showGrowthMessage("Your seed sprouted! 🌿");
+                    break;
+                case 2:
+                    seed.stageEmoji = '🌳';
+                    seed.size = 45;
+                    showGrowthMessage("You grew a sapling! 🌳");
+                    break;
+                case 3:
+                    seed.stageEmoji = skins[currentSkin].emoji;
+                    seed.size = 55;
+                    showGrowthMessage(`Amazing! You're now a mighty tree! ${skins[currentSkin].emoji}`);
+                    break;
+            }
+            
+            // Add growth particles
+            for (let i = 0; i < 15; i++) {
+                particles.push({
+                    x: seed.x + seed.size/2,
+                    y: seed.y + seed.size/2,
+                    vx: Math.random() * 8 - 4,
+                    vy: Math.random() * 8 - 4,
+                    life: 40,
+                    color: '#32CD32'
+                });
+            }
+            
+            score += 200; // Bonus for growing
+        }
+
+        function hitObstacle() {
+            // Reduce stage if possible
+            if (seed.stage > 0) {
+                seed.stage--;
+                
+                // Update appearance based on new stage
+                switch (seed.stage) {
+                    case 0:
+                        seed.stageEmoji = '🌱';
+                        seed.size = 30;
+                        showGrowthMessage("Oh no! You shrunk back to a seed! 😢");
+                        break;
+                    case 1:
+                        seed.stageEmoji = '🌿';
+                        seed.size = 35;
+                        showGrowthMessage("You lost some growth! Back to sprout 🌿");
+                        break;
+                    case 2:
+                        seed.stageEmoji = '🌳';
+                        seed.size = 45;
+                        showGrowthMessage("Ouch! Back to sapling size 🌳");
+                        break;
+                }
+                
+                // Add damage particles
+                for (let i = 0; i < 10; i++) {
+                    particles.push({
+                        x: seed.x + seed.size/2,
+                        y: seed.y + seed.size/2,
+                        vx: Math.random() * 8 - 4,
+                        vy: Math.random() * 8 - 4,
+                        life: 30,
+                        color: '#FF4444'
+                    });
+                }
+                
+                score = Math.max(0, score - 50); // Lose points but don't go negative
+            } else {
+                // If already at seed stage, game over
+                gameOver();
+            }
+        }
+
+        function showGrowthMessage(message) {
+            // Create a temporary message display
+            const messageDiv = document.createElement('div');
+            messageDiv.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(50, 205, 50, 0.9);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 20px;
+                font-size: 1.5rem;
+                font-weight: bold;
+                z-index: 100;
+                text-align: center;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+                animation: growthPop 2s ease-out forwards;
+            `;
+            
+            // Add animation keyframes
+            if (!document.getElementById('growthAnimation')) {
+                const style = document.createElement('style');
+                style.id = 'growthAnimation';
+                style.textContent = `
+                    @keyframes growthPop {
+                        0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+                        20% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+                        80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+                        100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+            
+            messageDiv.textContent = message;
+            document.body.appendChild(messageDiv);
+            
+            // Remove message after animation
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.parentNode.removeChild(messageDiv);
+                }
+            }, 2000);
+        }
+
+        function checkCollision(obj1, obj2) {
+            return obj1.x < obj2.x + obj2.width &&
+                   obj1.x + obj1.size > obj2.x &&
+                   obj1.y < obj2.y + obj2.height &&
+                   obj1.y + obj1.size > obj2.y;
+        }
+
+        function pauseForQuiz() {
+            gameState = 'paused';
+            lastQuizTime = gameTime;
+            showQuiz();
+        }
+
+        function showQuiz() {
+            const quiz = quizzes[currentQuiz % quizzes.length];
+            document.getElementById('quizQuestion').textContent = quiz.question;
+            document.getElementById('answer1').textContent = quiz.answers[0];
+            document.getElementById('answer2').textContent = quiz.answers[1];
+            document.getElementById('quizModal').classList.remove('hidden');
+        }
+
+        function answerQuiz(answer) {
+            const quiz = quizzes[currentQuiz % quizzes.length];
+            const correct = answer === quiz.correct;
+            
+            if (correct) {
+                score += 100;
+                coins += 10; // Reward coins for correct answers
+                localStorage.setItem('seedCoins', coins.toString());
+                alert("🎉 Correct! Great job learning about photosynthesis! +10 coins 🪙");
+            } else {
+                coins += 2; // Small reward for trying
+                localStorage.setItem('seedCoins', coins.toString());
+                alert("🤔 Not quite right, but keep learning! +2 coins for trying 🪙\nCorrect answer: " + quiz.answers[quiz.correct]);
+            }
+            
+            currentQuiz++;
+            document.getElementById('quizModal').classList.add('hidden');
+            
+            if (gameState === 'paused') {
+                gameState = 'playing';
+            }
+        }
+
+        function gameOver() {
+            gameState = 'gameOver';
+            showResults();
+        }
+
+        function showResults() {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            
+            const totalResources = resources.sunlight + resources.water + resources.co2;
+            let plantStage, message;
+            
+            if (totalResources < 5) {
+                plantStage = '🌱';
+                message = 'Your seed is just starting to grow!';
+            } else if (totalResources < 15) {
+                plantStage = '🌿';
+                message = 'Your plant is growing nicely!';
+            } else if (totalResources < 30) {
+                plantStage = '🌳';
+                message = 'Wow! You grew a beautiful tree!';
+            } else {
+                plantStage = '🌳';
+                message = 'Amazing! You grew a mighty tree!';
+            }
+            
+            document.getElementById('finalPlant').textContent = plantStage;
+            document.getElementById('growthMessage').textContent = message;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('totalResources').textContent = totalResources;
+        }
+
+        function restartGame() {
+            // Hide result screen first
+            document.getElementById('resultScreen').classList.add('hidden');
+            startGame();
+        }
+
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('coins').textContent = coins;
+            document.getElementById('sunlight').textContent = resources.sunlight;
+            document.getElementById('water').textContent = resources.water;
+            document.getElementById('co2').textContent = resources.co2;
+        }
+
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background
+            drawBackground();
+            
+            if (gameState === 'playing' || gameState === 'paused' || gameState === 'ready') {
+                // Draw game objects
+                drawObstacles();
+                drawCollectibles();
+                drawSeed();
+                drawParticles();
+                
+                // Draw ready message
+                if (gameState === 'ready') {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 48px Comic Sans MS';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('Tap to Start Flying!', canvas.width / 2, canvas.height / 2 - 50);
+                    
+                    ctx.font = 'bold 24px Comic Sans MS';
+                    ctx.fillText('🌱 Help your seed learn photosynthesis! 🌱', canvas.width / 2, canvas.height / 2 + 20);
+                }
+                
+                // Draw educational fact
+                if (currentFact && factAlpha > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = factAlpha;
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                    ctx.fillRect(20, canvas.height - 120, canvas.width - 40, 80);
+                    
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 18px Comic Sans MS';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    // Word wrap for long facts
+                    const words = currentFact.split(' ');
+                    let line = '';
+                    let y = canvas.height - 80;
+                    
+                    for (let i = 0; i < words.length; i++) {
+                        const testLine = line + words[i] + ' ';
+                        const metrics = ctx.measureText(testLine);
+                        const testWidth = metrics.width;
+                        
+                        if (testWidth > canvas.width - 80 && i > 0) {
+                            ctx.fillText(line, canvas.width / 2, y);
+                            line = words[i] + ' ';
+                            y += 25;
+                        } else {
+                            line = testLine;
+                        }
+                    }
+                    ctx.fillText(line, canvas.width / 2, y);
+                    ctx.restore();
+                }
+            }
+        }
+
+        function drawBackground() {
+            // Sky gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(1, '#98FB98');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Hills
+            ctx.fillStyle = '#228B22';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height - 100);
+            for (let x = 0; x <= canvas.width; x += 50) {
+                ctx.lineTo(x, canvas.height - 100 + Math.sin(x * 0.01) * 20);
+            }
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.fill();
+            
+            // Clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            for (let i = 0; i < 5; i++) {
+                const x = (gameTime * -0.5 + i * 200) % (canvas.width + 100);
+                const y = 50 + i * 30;
+                drawCloud(x, y);
+            }
+        }
+
+        function drawCloud(x, y) {
+            ctx.beginPath();
+            ctx.arc(x, y, 20, 0, Math.PI * 2);
+            ctx.arc(x + 25, y, 25, 0, Math.PI * 2);
+            ctx.arc(x + 50, y, 20, 0, Math.PI * 2);
+            ctx.arc(x + 25, y - 15, 15, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawSeed() {
+            ctx.save();
+            ctx.translate(seed.x + seed.size/2, seed.y + seed.size/2);
+            ctx.rotate(seed.rotation);
+            
+            if (seed.stage === 0) {
+                // Original seed appearance
+                ctx.fillStyle = '#8B4513';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, seed.size/2, seed.size/3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Wing
+                ctx.fillStyle = '#32CD32';
+                ctx.beginPath();
+                ctx.ellipse(-seed.size/3, -seed.size/4, seed.size/4, seed.size/6, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Eye
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(seed.size/6, -seed.size/8, seed.size/8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'black';
+                ctx.beginPath();
+                ctx.arc(seed.size/6, -seed.size/8, seed.size/12, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Draw emoji for grown stages
+                ctx.font = `${seed.size}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(seed.stageEmoji, 0, 0);
+                
+                // Add a subtle glow effect for grown stages
+                if (seed.stage > 0) {
+                    ctx.shadowColor = '#32CD32';
+                    ctx.shadowBlur = 10;
+                    ctx.fillText(seed.stageEmoji, 0, 0);
+                    ctx.shadowBlur = 0;
+                }
+            }
+            
+            ctx.restore();
+        }
+
+        function drawObstacles() {
+            obstacles.forEach(obs => {
+                if (obs.type === 'cloud') {
+                    ctx.fillStyle = '#696969';
+                    ctx.beginPath();
+                    ctx.arc(obs.x, obs.y, 20, 0, Math.PI * 2);
+                    ctx.arc(obs.x + 25, obs.y, 25, 0, Math.PI * 2);
+                    ctx.arc(obs.x + 50, obs.y, 20, 0, Math.PI * 2);
+                    ctx.arc(obs.x + 25, obs.y - 15, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Bug
+                    ctx.fillStyle = '#8B0000';
+                    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                    
+                    // Wings
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                    ctx.beginPath();
+                    ctx.ellipse(obs.x + obs.width/2, obs.y, obs.width/3, obs.height/4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+
+        function drawCollectibles() {
+            collectibles.forEach(col => {
+                ctx.save();
+                ctx.translate(col.x + col.width/2, col.y + col.height/2);
+                ctx.rotate(gameTime * 0.05);
+                
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                const emoji = col.type === 'sunlight' ? '☀️' : 
+                             col.type === 'water' ? '💧' : 
+                             col.type === 'co2' ? '🌱' : '🪙';
+                ctx.fillText(emoji, 0, 0);
+                
+                ctx.restore();
+            });
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 30;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+        }
+
+        // Initialize when page loads
+        window.addEventListener('load', initGame);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98011a83406dff75',t:'MTc1ODAzMzQ2NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
